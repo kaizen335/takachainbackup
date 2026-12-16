@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Takachain | Plastic collection, paid on Avalanche</title>
+    <meta name="description" content="Takachain connects people who collect plastic with the recyclers who buy it. Weights and payments are recorded on Avalanche so both sides can check the numbers.">
+    <meta name="theme-color" content="#0F1A2E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23FFC400'/%3E%3Crect x='5' y='11' width='14' height='10' rx='5' fill='none' stroke='%230F1A2E' stroke-width='3'/%3E%3Crect x='13' y='11' width='14' height='10' rx='5' fill='none' stroke='%230F1A2E' stroke-width='3'/%3E%3C/svg%3E">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Web3.js (same version as before, so the contract code keeps working) -->
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.7.0/dist/web3.min.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="notice">Takachain is running on the Avalanche Fuji testnet. Payments use test AVAX, which has no real value.</div>
+
+    <header class="site-header">
+        <div class="wrap bar">
+            <a class="brand" href="#home" aria-label="Takachain home">
+                <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect width="32" height="32" rx="7" fill="#FFC400"/>
+                    <rect x="5" y="11" width="14" height="10" rx="5" fill="none" stroke="#0F1A2E" stroke-width="3"/>
+                    <rect x="13" y="11" width="14" height="10" rx="5" fill="none" stroke="#0F1A2E" stroke-width="3"/>
+                </svg>
+                <span>takachain</span>
+            </a>
+
+            <div class="wallet">
+                <div id="connection-status" class="chip hidden">
+                    <span class="dot" aria-hidden="true"></span>
+                    <span id="account-display" class="addr"></span>
+                    <span id="network-display" class="net"></span>
+                </div>
+                <button id="connect-wallet-btn" class="btn btn-primary btn-sm" type="button">Connect wallet</button>
+                <button id="menu-toggle" class="btn btn-sm menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+            </div>
+
+            <nav id="site-nav" class="site-nav" aria-label="Main">
+                <ul>
+                    <li><a class="nav-link" href="#core-wallet" data-page="core-wallet">Get started</a></li>
+                    <li><a class="nav-link" href="#picker-dashboard" data-page="picker-dashboard">Pickers</a></li>
+                    <li><a class="nav-link" href="#recycler-dashboard" data-page="recycler-dashboard">Recyclers</a></li>
+                    <li id="transactions-nav-link" style="display:none"><a class="nav-link" href="#transactions" data-page="transactions">Ledger</a></li>
+                    <li><a class="nav-link" href="#about" data-page="about">About</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Dialogs and toast -->
+    <div id="message-box" class="overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="message-title" data-type="info">
+        <div class="dialog">
+            <h2 id="message-title">Note</h2>
+            <p id="message-text"></p>
+            <button id="message-close-btn" class="btn btn-primary" type="button">Got it</button>
+        </div>
+    </div>
+
+    <div id="loading-indicator" class="overlay" style="display:none" role="alert">
+        <div class="dialog loading">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="loading-label">Waiting for the network…</p>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <main id="main" tabindex="-1">
+        <noscript><p class="wrap">Takachain needs JavaScript and a crypto wallet to work.</p></noscript>
+
+        <!-- Home -->
+        <section id="home-page" class="page-content active">
+            <div class="wrap hero">
+                <div class="hero-copy">
+                    <h1>Every gram of plastic counted. Every payment on the record.</h1>
+                    <p class="lede">Takachain connects people who collect plastic with the recyclers who buy it. Weights are logged and payments are sent on Avalanche, so both sides can check the numbers.</p>
+                    <div class="cta-row">
+                        <a class="btn btn-primary" href="#picker-dashboard">I collect plastic</a>
+                        <a class="btn" href="#recycler-dashboard">I buy plastic</a>
+                    </div>
+                    <p class="small">New to crypto wallets? <a href="#core-wallet">Set one up in five steps.</a></p>
+                </div>
+
+                <figure class="docket-wrap">
+                    <div class="docket">
+                        <div class="docket-head">
+                            <span>Weighing docket</span>
+                            <span class="docket-id">#0012</span>
+                        </div>
+                        <dl class="docket-rows">
+                            <div><dt>Picker</dt><dd class="addr">0x7a3F…c91B</dd></div>
+                            <div><dt>Weight</dt><dd>4,250 g</dd></div>
+                            <div><dt>Verified by</dt><dd class="addr">0x91d2…04Ae</dd></div>
+                            <div><dt>Payment</dt><dd>0.85 AVAX</dd></div>
+                        </dl>
+                        <div class="perf" aria-hidden="true"></div>
+                        <p class="docket-foot">Recorded on Avalanche</p>
+                        <span class="stamp" aria-hidden="true">Paid</span>
+                    </div>
+                    <figcaption>A sample docket with made-up numbers. Real ones appear in the ledger.</figcaption>
+                </figure>
+            </div>
+
+            <div class="wrap block">
+                <h2>How a deposit works</h2>
+                <ol class="flow">
+                    <li>
+                        <h3>The picker asks for an ID</h3>
+                        <p>Connect your wallet, register once, then press Request recycler. You get a deposit ID for this drop-off.</p>
+                    </li>
+                    <li>
+                        <h3>The recycler weighs it</h3>
+                        <p>Hand the plastic and the ID to a registered recycler. They weigh it and record the weight against your ID.</p>
+                    </li>
+                    <li>
+                        <h3>The recycler pays</h3>
+                        <p>Payment goes straight to the picker’s wallet in AVAX. Both sides see it in the ledger.</p>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="wrap block">
+                <div class="roles">
+                    <a class="role" href="#picker-dashboard">
+                        <h3>I collect plastic</h3>
+                        <p>Waste pickers, households, schools: anyone with plastic to hand in. Register your wallet, get a deposit ID and get paid once it is weighed.</p>
+                        <span class="role-cta">Open the picker page</span>
+                    </a>
+                    <a class="role" href="#recycler-dashboard">
+                        <h3>I buy plastic</h3>
+                        <p>Register your business, weigh plastic against a picker’s deposit ID and pay the picker from your own wallet.</p>
+                        <span class="role-cta">Open the recycler page</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="wrap block">
+                <div class="split">
+                    <h2>Why record it on a blockchain?</h2>
+                    <div class="prose">
+                        <p>Once a weight is recorded it cannot be quietly edited. Pickers can show what was logged against their deposit, and recyclers can show what they paid.</p>
+                        <p>That shared record builds trust on both sides, and trust is what gets more people collecting and more plastic recycled.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Get started (Core Wallet) -->
+        <section id="core-wallet-page" class="page-content hidden">
+            <div class="wrap">
+                <header class="page-head">
+                    <h1>Get started with Core Wallet</h1>
+                    <p>Takachain is on the Avalanche Fuji testnet for now. Follow these five steps and you can try everything with free test tokens.</p>
+                </header>
+
+                <ol class="steps">
+                    <li>
+                        <h2>Install the Core extension</h2>
+                        <ol>
+                            <li>Open Google Chrome or another Chromium browser (Brave, Edge, Opera).</li>
+                            <li>Go to the <a href="https://chrome.google.com/webstore/detail/core-wallet/jlmjfclfmcpfpfccpljkhhdhhggfdbck" target="_blank" rel="noopener">Core page in the Chrome Web Store</a>.</li>
+                            <li>Click Add to Chrome and confirm.</li>
+                            <li>The Core icon now appears in your browser’s extensions bar.</li>
+                        </ol>
+                    </li>
+                    <li>
+                        <h2>Create a wallet</h2>
+                        <ol>
+                            <li>Click the Core icon in your browser.</li>
+                            <li>Select Create New Wallet.</li>
+                            <li>Set a strong password and confirm it.</li>
+                            <li>Write down your Secret Recovery Phrase and keep it somewhere safe. Never share it.</li>
+                            <li>Confirm the phrase to finish.</li>
+                        </ol>
+                    </li>
+                    <li>
+                        <h2>Switch to the Fuji testnet</h2>
+                        <ol>
+                            <li>Open Core Wallet.</li>
+                            <li>Click the network dropdown at the top of the wallet window.</li>
+                            <li>Select Fuji (Testnet).</li>
+                        </ol>
+                        <p class="small">If your wallet is on another network, Takachain will ask it to switch when you press Connect wallet.</p>
+                    </li>
+                    <li>
+                        <h2>Get free test tokens</h2>
+                        <ol>
+                            <li>Copy your Core wallet address. It starts with 0x.</li>
+                            <li>Open the <a href="https://faucet.avax.network/" target="_blank" rel="noopener">Avalanche Faucet</a>.</li>
+                            <li>Paste your address and request Fuji test AVAX.</li>
+                            <li>Wait a few seconds. Your balance updates in Core.</li>
+                        </ol>
+                    </li>
+                    <li>
+                        <h2>Connect to Takachain</h2>
+                        <ol>
+                            <li>Press Connect wallet at the top of this page.</li>
+                            <li>Choose Core and approve the connection in the popup.</li>
+                            <li>Open the Pickers or Recyclers page and register.</li>
+                        </ol>
+                    </li>
+                </ol>
+
+                <aside class="callout">
+                    <h2>Keep your wallet safe</h2>
+                    <ul>
+                        <li>Never share your Secret Recovery Phrase with anyone. Takachain will never ask for it.</li>
+                        <li>Install Core only from the official Chrome Web Store page linked above.</li>
+                    </ul>
+                </aside>
+            </div>
+        </section>
+
+        <!-- Pickers -->
+        <section id="picker-dashboard-page" class="page-content hidden">
+            <div class="wrap">
+                <header class="page-head">
+                    <h1>Pickers</h1>
+                    <p>Register once, request a deposit ID for each drop-off, and get paid in AVAX when a recycler has weighed your plastic.</p>
+                </header>
+
+                <div id="picker-info" class="welcome hidden">
+                    <p>Welcome, <strong id="picker-name-display"></strong>.</p>
+                </div>
+
+                <div id="picker-registration-section" class="panel narrow">
+                    <h2>Register as a picker</h2>
+                    <p id="picker-status" class="status">Connect your wallet to check your status.</p>
+                    <div class="form-row">
+                        <label for="picker-name-input">Your name</label>
+                        <input type="text" id="picker-name-input" class="field" placeholder="Enter your name" autocomplete="name">
+                    </div>
+                    <button id="register-picker-btn" class="btn btn-primary btn-block" type="button">Register</button>
+                    <p class="small">Registering sends one transaction from your wallet. It costs a small amount of test AVAX for gas.</p>
+                </div>
+
+                <div id="picker-workspace" class="hidden">
+                    <div class="readouts">
+                        <div class="readout">
+                            <p class="readout-label">Total plastic deposited</p>
+                            <p id="total-deposited-weight" class="readout-value">0 grams</p>
+                            <p class="readout-note">The weight of everything you have handed in.</p>
+                        </div>
+                        <div class="readout">
+                            <p class="readout-label">Total earnings</p>
+                            <p id="total-avax-earnings" class="readout-value">0 AVAX</p>
+                            <p class="readout-note">AVAX paid to you by recyclers.</p>
+                        </div>
+                    </div>
+
+                    <div id="request-recycler-section" class="panel block-sm">
+                        <h2>Request a recycler</h2>
+                        <p>Create a deposit ID for your plastic. Give that ID to the recycler when you hand it over.</p>
+                        <button id="request-recycler-btn" class="btn btn-primary" type="button">Request recycler</button>
+                        <div id="request-id-display" class="stub hidden">
+                            <p>Your deposit ID</p>
+                            <p class="stub-number" id="deposit-id-value"></p>
+                            <button id="copy-deposit-id" class="btn btn-sm" type="button">Copy ID</button>
+                        </div>
+                    </div>
+
+                    <div class="block-sm">
+                        <h2>Your deposits</h2>
+                        <div class="table-wrap">
+                            <table class="data">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Deposit</th>
+                                        <th scope="col">Weight</th>
+                                        <th scope="col">Recorded</th>
+                                        <th scope="col">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="picker-deposits-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recyclers -->
+        <section id="recycler-dashboard-page" class="page-content hidden">
+            <div class="wrap">
+                <header class="page-head">
+                    <h1>Recyclers</h1>
+                    <p>Register your business, weigh plastic against a picker’s deposit ID, then pay the picker from your wallet.</p>
+                </header>
+
+                <div id="recycler-info" class="welcome hidden">
+                    <p>Welcome, <strong id="recycler-name-display"></strong>.</p>
+                </div>
+
+                <div id="recycler-registration-section" class="panel narrow">
+                    <h2>Register as a recycler</h2>
+                    <p id="recycler-status" class="status">Connect your wallet to check your status.</p>
+                    <div class="form-row">
+                        <label for="recycler-name-input">Your name or business name</label>
+                        <input type="text" id="recycler-name-input" class="field" placeholder="Enter a name" autocomplete="organization">
+                    </div>
+                    <button id="register-recycler-btn" class="btn btn-primary btn-block" type="button">Register</button>
+                    <p class="small">Registering sends one transaction from your wallet. It costs a small amount of test AVAX for gas.</p>
+                </div>
+
+                <div id="recycler-workspace" class="hidden">
+                    <div class="readouts">
+                        <div class="readout">
+                            <p class="readout-label">Total paid to pickers</p>
+                            <p id="total-recycler-paid-avax" class="readout-value">0 AVAX</p>
+                            <p class="readout-note">AVAX your business has sent to pickers.</p>
+                        </div>
+                        <div class="readout">
+                            <p class="readout-label">Deposits verified</p>
+                            <p id="total-verified-deposits" class="readout-value">0</p>
+                            <p class="readout-note">Deposits you have weighed and recorded.</p>
+                        </div>
+                    </div>
+
+                    <div class="tools block-sm">
+                        <div class="panel">
+                            <h2>Weigh and verify</h2>
+                            <p>Enter the deposit ID the picker gave you and the weight on your scale.</p>
+                            <div class="form-row">
+                                <label for="deposit-verify-id">Deposit ID</label>
+                                <input type="number" id="deposit-verify-id" class="field" min="0" step="1" inputmode="numeric" placeholder="For example, 1">
+                            </div>
+                            <div class="form-row">
+                                <label for="deposit-verify-weight">Weight in grams</label>
+                                <input type="number" id="deposit-verify-weight" class="field" min="0" step="any" inputmode="decimal" placeholder="For example, 1000">
+                            </div>
+                            <button id="deposit-verify-btn" class="btn btn-primary btn-block" type="button">Verify deposit</button>
+                        </div>
+
+                        <div class="panel">
+                            <h2>Pay the picker</h2>
+                            <p>Payment is sent from your wallet to the picker who made the deposit.</p>
+                            <div class="form-row">
+                                <label for="payment-deposit-id">Deposit ID</label>
+                                <input type="number" id="payment-deposit-id" class="field" min="0" step="1" inputmode="numeric" placeholder="For example, 1">
+                            </div>
+                            <div class="form-row">
+                                <label for="payment-amount">Amount in AVAX</label>
+                                <input type="number" id="payment-amount" class="field" min="0" step="any" inputmode="decimal" placeholder="For example, 0.1">
+                            </div>
+                            <button id="make-payment-btn" class="btn btn-primary btn-block" type="button">Send payment</button>
+                        </div>
+                    </div>
+
+                    <div class="block-sm">
+                        <h2>Open deposits</h2>
+                        <p class="small">Deposits that are not yet verified or not yet paid. Press Verify or Pay to fill in the form above.</p>
+                        <div class="table-wrap">
+                            <table class="data">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Deposit</th>
+                                        <th scope="col">Picker</th>
+                                        <th scope="col">Weight</th>
+                                        <th scope="col">Requested</th>
+                                        <th scope="col">Verified</th>
+                                        <th scope="col">Paid</th>
+                                        <th scope="col">Next step</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pending-requests-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ledger -->
+        <section id="transactions-page" class="page-content hidden">
+            <div class="wrap">
+                <header class="page-head">
+                    <h1>Ledger</h1>
+                    <p>Every deposit and payment recorded on Takachain, newest first.</p>
+                </header>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th scope="col">Deposit</th>
+                                <th scope="col">Picker</th>
+                                <th scope="col">Weight</th>
+                                <th scope="col">Deposit time</th>
+                                <th scope="col">Verified</th>
+                                <th scope="col">Verifier</th>
+                                <th scope="col">Paid</th>
+                                <th scope="col">Payer</th>
+                                <th scope="col">Amount paid</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-transactions-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- About -->
+        <section id="about-page" class="page-content hidden">
+            <div class="wrap">
+                <header class="page-head">
+                    <h1>About Takachain</h1>
+                    <p>Takachain was founded on the belief that technology can do real social and environmental good. Our team is working on the global plastic waste crisis by backing the people who deal with it every day.</p>
+                </header>
+
+                <div class="prose">
+                    <h2>Our mission</h2>
+                    <p>To build a transparent, efficient and rewarding system for plastic collection and recycling, creating income for individuals and supporting sustainable practice worldwide.</p>
+
+                    <h2>What we stand for</h2>
+                    <dl class="values">
+                        <dt>Transparency</dt>
+                        <dd>Every transaction is recorded on the blockchain and visible to the people involved.</dd>
+                        <dt>Empowerment</dt>
+                        <dd>Plastic collectors are paid directly, with no one in the middle.</dd>
+                        <dt>Sustainability</dt>
+                        <dd>More plastic recycled means a more circular economy and less pollution.</dd>
+                        <dt>Innovation</dt>
+                        <dd>We use modern blockchain tools to solve a practical, everyday problem.</dd>
+                    </dl>
+                    <p>Want to know more about the network underneath? Read <a href="#about-avalanche">about Avalanche</a>.</p>
+                </div>
+
+                <figure class="photo">
+                    <img src="aboutus1.jpeg" alt="Our Mission" loading="lazy" onerror="this.closest('figure').remove()">
+                </figure>
+            </div>
+        </section>
+
+        <!-- About Avalanche -->
+        <section id="about-avalanche-page" class="page-content hidden">
+            <div class="wrap">
+                <header class="page-head">
+                    <h1>About Avalanche</h1>
+                    <p>Avalanche is an open-source Layer 1 blockchain built to run fast, scalable and secure apps and smart contracts. Takachain runs on it.</p>
+                </header>
+
+                <div class="prose">
+                    <h2>Three chains, three jobs</h2>
+                    <p>Avalanche has three core chains. The X-Chain (Exchange Chain) moves assets. The C-Chain (Contract Chain) runs smart contracts, and that is where Takachain lives. The P-Chain (Platform Chain) coordinates validators and the wider network.</p>
+
+                    <h2>Fast and final</h2>
+                    <p>Avalanche uses a proof-of-stake consensus protocol that blends classical and Nakamoto approaches. That gives it high throughput, low latency and strong decentralization, with transactions typically final within a couple of seconds.</p>
+
+                    <h2>The Fuji testnet</h2>
+                    <p>Fuji is Avalanche’s public test network. Test AVAX is free from the faucet and has no market value, so you can try Takachain without risking real money.</p>
+
+                    <h2>Core Wallet</h2>
+                    <p>Core is Avalanche’s native wallet. It lets you send and receive assets, connect to apps like Takachain and explore the Avalanche ecosystem. The <a href="#core-wallet">Get started guide</a> walks you through setting it up.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact -->
+        <section id="contact-page" class="page-content hidden">
+            <div class="wrap">
+                <header class="page-head">
+                    <h1>Contact us</h1>
+                    <p>Questions, feedback or a partnership idea? We would like to hear from you.</p>
+                </header>
+
+                <dl class="contact">
+                    <dt>Email</dt>
+                    <dd><a href="mailto:info@takachain.com">info@takachain.com</a></dd>
+                    <dt>Phone</dt>
+                    <dd><a href="tel:+254751741935">+254 751 741 935</a></dd>
+                    <dt>Address</dt>
+                    <dd>Watermark Business Park, Ndege Road, Nairobi</dd>
+                    <dt>Social</dt>
+                    <dd>
+                        <a href="https://x.com/takachaindapp" target="_blank" rel="noopener">Twitter/X</a>
+                        <!-- Add your other social links here once the real URLs exist:
+                             LinkedIn, Facebook, TikTok, Instagram, Telegram, WhatsApp, Discord, YouTube, Spotify Podcast, Reddit -->
+                    </dd>
+                </dl>
+
+                <figure class="photo">
+                    <img src="contactus.jpg" alt="Contact Us" loading="lazy" onerror="this.closest('figure').remove()">
+                </figure>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap foot">
+            <div>
+                <p class="foot-brand">takachain</p>
+                <p class="small-light">&copy; <span id="year">2026</span> Takachain. All rights reserved.</p>
+                <p class="small-light">Built for a cleaner planet by <a href="https://github.com/integerndegwa" target="_blank" rel="noopener">Integer Ndegwa</a>.</p>
+            </div>
+            <ul>
+                <li><a href="#about-avalanche">About Avalanche</a></li>
+                <li><a href="#about">About us</a></li>
+                <li><a href="#contact">Contact us</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
